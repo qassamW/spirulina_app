@@ -1,0 +1,90 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  role      String   @default("researcher")
+  createdAt DateTime @default(now())
+}
+
+model Cell {
+  id          String          @id @default(uuid())
+  name        String
+  isActive    Boolean         @default(true)
+  createdAt   DateTime        @default(now())
+  readings    SensorReading[]
+  manualLogs  ManualLog[]
+  harvestLogs HarvestLog[]
+  alerts      Alert[]
+}
+
+model SensorReading {
+  id          String   @id @default(uuid())
+  cellId      String
+  cell        Cell     @relation(fields: [cellId], references: [id])
+  timestamp   DateTime @default(now())
+  ph          Float?
+  temperature Float?
+  light       Float?
+  dissolvedO2 Float?
+  turbidity   Float?
+  imagePath   String?
+  healthLabel String?
+  biomassPred Float?
+}
+
+model ManualLog {
+  id        String   @id @default(uuid())
+  cellId    String
+  cell      Cell     @relation(fields: [cellId], references: [id])
+  timestamp DateTime @default(now())
+  od680nm   Float?
+  dryWeight Float?
+  growthRate Float?
+  notes     String?
+}
+
+model HarvestLog {
+  id          String   @id @default(uuid())
+  cellId      String
+  cell        Cell     @relation(fields: [cellId], references: [id])
+  harvestedAt DateTime @default(now())
+  volume      Float
+  biomassConc Float?
+  notes       String?
+}
+
+model Alert {
+  id         String    @id @default(uuid())
+  cellId     String
+  cell       Cell      @relation(fields: [cellId], references: [id])
+  createdAt  DateTime  @default(now())
+  severity   String    // "Warning" | "Critical"
+  type       String    // "threshold_breach" | "trend_warning" | "missed_measurement" | "contamination"
+  parameter  String?
+  message    String
+  resolved   Boolean   @default(false)
+  resolvedAt DateTime?
+}
+
+model AlertThreshold {
+  id        String  @id @default(uuid())
+  parameter String  // "ph" | "temperature" | "light" | "dissolvedO2" | "turbidity"
+  minValue  Float?
+  maxValue  Float?
+  trendDelta Float?
+  trendWindowMinutes Int?
+}
